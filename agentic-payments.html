@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentPay — Payments that think for themselves</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0B0E17;
+    --surface: #111520;
+    --card: #151B2E;
+    --border: #1E2640;
+    --accent: #4F6EF7;
+    --accent2: #00D4AA;
+    --warn: #F7924F;
+    --text: #E8EEFF;
+    --muted: #6B7599;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 60px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+    background: rgba(11,14,23,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+  .logo { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-size: 14px; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--text); }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+
+  /* HERO */
+  .hero {
+    padding: 100px 60px 80px;
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+  }
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent2);
+    background: rgba(0,212,170,0.08);
+    border: 1px solid rgba(0,212,170,0.2);
+    padding: 5px 12px;
+    border-radius: 100px;
+    margin-bottom: 24px;
+  }
+  .hero-tag::before { content: '●'; font-size: 8px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  h1 {
+    font-size: 52px;
+    font-weight: 700;
+    letter-spacing: -2px;
+    line-height: 1.05;
+    margin-bottom: 20px;
+  }
+  h1 em { font-style: normal; color: var(--accent); }
+  .hero-sub {
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 1.65;
+    margin-bottom: 36px;
+    max-width: 420px;
+  }
+  .hero-actions { display: flex; gap: 12px; align-items: center; }
+  .btn-ghost {
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--text); }
+
+  /* AGENT FLOW CARD */
+  .flow-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .flow-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+  .flow-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+  .agent-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    animation: slideIn 0.4s ease forwards;
+    opacity: 0;
+  }
+  .agent-step:last-child { border-bottom: none; }
+  .agent-step:nth-child(1) { animation-delay: 0.1s; }
+  .agent-step:nth-child(2) { animation-delay: 0.3s; }
+  .agent-step:nth-child(3) { animation-delay: 0.5s; }
+  .agent-step:nth-child(4) { animation-delay: 0.7s; }
+  @keyframes slideIn { from{opacity:0;transform:translateX(-8px)} to{opacity:1;transform:none} }
+
+  .step-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .step-icon.think { background: rgba(79,110,247,0.15); }
+  .step-icon.check { background: rgba(0,212,170,0.12); }
+  .step-icon.pay   { background: rgba(247,146,79,0.12); }
+  .step-icon.done  { background: rgba(0,212,170,0.18); }
+
+  .step-body { flex: 1; }
+  .step-label { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .step-desc  { font-size: 12px; color: var(--muted); }
+  .step-status {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    flex-shrink: 0;
+    align-self: center;
+  }
+  .status-done { background: rgba(0,212,170,0.1); color: var(--accent2); }
+  .status-live { background: rgba(79,110,247,0.12); color: var(--accent); animation: pulse 1.8s infinite; }
+  .status-wait { background: rgba(107,117,153,0.12); color: var(--muted); }
+
+  /* STATS BAR */
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin: 0 60px;
+  }
+  .stat {
+    flex: 1;
+    padding: 28px 32px;
+    text-align: center;
+    border-right: 1px solid var(--border);
+  }
+  .stat:last-child { border-right: none; }
+  .stat-num { font-size: 36px; font-weight: 700; letter-spacing: -1.5px; color: var(--text); }
+  .stat-num span { color: var(--accent); }
+  .stat-label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  /* HOW IT WORKS */
+  section { max-width: 1100px; margin: 0 auto; padding: 80px 60px; }
+  .section-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+  }
+  h2 { font-size: 38px; font-weight: 700; letter-spacing: -1.5px; margin-bottom: 12px; }
+  .section-sub { color: var(--muted); font-size: 16px; max-width: 500px; margin-bottom: 48px; }
+
+  .how-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .how-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    position: relative;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .how-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+  .how-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 16px;
+    opacity: 0.6;
+  }
+  .how-icon { font-size: 28px; margin-bottom: 14px; }
+  .how-card h3 { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
+  .how-card p { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+  /* LIVE DEMO */
+  .demo-section { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .demo-inner { max-width: 1100px; margin: 0 auto; padding: 80px 60px; }
+  .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+
+  .terminal {
+    background: #08090F;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    font-family: var(--mono);
+  }
+  .terminal-bar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 12px 16px;
+    background: #0D0F1A;
+    border-bottom: 1px solid var(--border);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.r { background: #FF5F57; }
+  .dot.y { background: #FEBC2E; }
+  .dot.g { background: #28C840; }
+  .terminal-title { font-size: 11px; color: var(--muted); margin-left: 8px; }
+  .terminal-body { padding: 20px; font-size: 12px; line-height: 2; }
+  .t-muted { color: var(--muted); }
+  .t-accent { color: var(--accent); }
+  .t-green  { color: var(--accent2); }
+  .t-warn   { color: var(--warn); }
+  .t-cursor { display: inline-block; width: 8px; height: 14px; background: var(--accent); animation: blink 1s infinite; vertical-align: middle; margin-left: 2px; }
+  @keyframes blink { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+
+  .controls-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+  }
+  .controls-card h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .controls-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+  .rule {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .rule:last-of-type { border-bottom: none; }
+  .rule-label { font-size: 13px; font-weight: 500; }
+  .rule-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .toggle {
+    width: 40px; height: 22px;
+    background: var(--accent);
+    border-radius: 100px;
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .toggle.off { background: var(--border); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 16px; height: 16px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+  .toggle.off::after { transform: none; }
+  .toggle:not(.off)::after { transform: translateX(18px); }
+
+  .limit-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    width: 90px;
+    text-align: right;
+    outline: none;
+  }
+  .limit-input:focus { border-color: var(--accent); }
+
+  /* USE CASES */
+  .use-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+  .use-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    transition: border-color 0.2s;
+  }
+  .use-card:hover { border-color: var(--accent2); }
+  .use-icon { font-size: 32px; }
+  .use-card h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .use-card p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .use-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent2);
+    background: rgba(0,212,170,0.08);
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-top: 10px;
+  }
+
+  /* CTA */
+  .cta-section {
+    text-align: center;
+    padding: 100px 60px;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  .cta-section h2 { font-size: 44px; letter-spacing: -2px; margin-bottom: 16px; }
+  .cta-section p { color: var(--muted); font-size: 17px; margin-bottom: 36px; }
+  .cta-section .hero-actions { justify-content: center; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--text); }
+  .footer-links { display: flex; gap: 24px; }
+
+  @media (max-width: 800px) {
+    nav { padding: 16px 24px; }
+    .nav-links { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 60px 24px 40px; gap: 40px; }
+    h1 { font-size: 36px; }
+    .stats { margin: 0 24px; flex-direction: column; }
+    .stat { border-right: none; border-bottom: 1px solid var(--border); }
+    section { padding: 60px 24px; }
+    .how-grid { grid-template-columns: 1fr; }
+    .demo-grid { grid-template-columns: 1fr; }
+    .use-grid { grid-template-columns: 1fr; }
+    .demo-inner { padding: 60px 24px; }
+    footer { padding: 24px; flex-direction: column; gap: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Agent<span>Pay</span></div>
+  <div class="nav-links">
+    <a href="#">How it works</a>
+    <a href="#">Use cases</a>
+    <a href="#">Docs</a>
+    <a href="#">Pricing</a>
+  </div>
+  <button class="btn-primary">Get API Key</button>
+</nav>
+
+<!-- HERO -->
+<div style="max-width:1100px;margin:0 auto;">
+  <div class="hero">
+    <div>
+      <div class="hero-tag">AI-Native Payment Infrastructure</div>
+      <h1>Payments that<br><em>think</em> for themselves</h1>
+      <p class="hero-sub">AgentPay lets your AI agents initiate, verify, and complete payments autonomously — with built-in spending rules, approvals, and audit trails.</p>
+      <div class="hero-actions">
+        <button class="btn-primary">Start building →</button>
+        <button class="btn-ghost">See live demo</button>
+      </div>
+    </div>
+
+    <!-- AGENT FLOW CARD -->
+    <div class="flow-card">
+      <div class="flow-title">// Agent payment lifecycle</div>
+      <div class="agent-step">
+        <div class="step-icon think">🧠</div>
+        <div class="step-body">
+          <div class="step-label">Intent detected</div>
+          <div class="step-desc">Agent identifies a $240 vendor invoice to process</div>
+        </div>
+        <span class="step-status status-done">done</span>
+      </div>
+      <div class="agent-step">
+        <div class="step-icon check">🛡️</div>
+        <div class="step-body">
+          <div class="step-label">Rules evaluated</div>
+          <div class="step-desc">Checking spend limit · category · recipient trust</div>
+        </div>
+        <span class="step-status status-done">done</span>
+      </div>
+      <div class="agent-step">
+        <div class="step-icon pay">⚡</div>
+        <div class="step-body">
+          <div class="step-label">Payment executing</div>
+          <div class="step-desc">Routing via fastest available rail</div>
+        </div>
+        <span class="step-status status-live">live</span>
+      </div>
+      <div class="agent-step">
+        <div class="step-icon done">✅</div>
+        <div class="step-body">
+          <div class="step-label">Receipt & log written</div>
+          <div class="step-desc">Immutable record stored · webhook fired</div>
+        </div>
+        <span class="step-status status-wait">next</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat">
+    <div class="stat-num"><span>$2.4</span>B</div>
+    <div class="stat-label">processed by agents this year</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">320<span>ms</span></div>
+    <div class="stat-label">median decision time</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">99.<span>98</span>%</div>
+    <div class="stat-label">uptime SLA</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num"><span>0</span></div>
+    <div class="stat-label">human approvals needed by default</div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section>
+  <div class="section-tag">How it works</div>
+  <h2>Three steps, zero friction</h2>
+  <p class="section-sub">Your agent calls our API — we handle authorization, execution, and reconciliation.</p>
+  <div class="how-grid">
+    <div class="how-card">
+      <div class="how-num">01</div>
+      <div class="how-icon">🔑</div>
+      <h3>Issue an agent wallet</h3>
+      <p>Create a scoped wallet for any agent in seconds. Set spending limits, allowed vendors, and time windows per wallet.</p>
+    </div>
+    <div class="how-card">
+      <div class="how-num">02</div>
+      <div class="how-icon">🤖</div>
+      <h3>Agent calls the API</h3>
+      <p>Your agent sends a signed payment intent. AgentPay validates it against your rules before anything moves.</p>
+    </div>
+    <div class="how-card">
+      <div class="how-num">03</div>
+      <div class="how-icon">📊</div>
+      <h3>You stay in control</h3>
+      <p>Every transaction is logged, auditable, and reversible. Set thresholds that escalate to a human automatically.</p>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE DEMO -->
+<div class="demo-section">
+  <div class="demo-inner">
+    <div class="section-tag">Live demo</div>
+    <h2>See an agent pay</h2>
+    <p class="section-sub" style="margin-bottom:40px;">A procurement agent autonomously settles a vendor invoice — no human in the loop.</p>
+    <div class="demo-grid">
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+          <span class="terminal-title">agent-run.log</span>
+        </div>
+        <div class="terminal-body">
+          <div class="t-muted"># Procurement agent v2.1 starting</div>
+          <div><span class="t-accent">→</span> Scanning pending invoices...</div>
+          <div><span class="t-green">✔</span> Found: Acme Cloud · $240.00</div>
+          <div class="t-muted">&nbsp;</div>
+          <div><span class="t-accent">→</span> Evaluating spend rules...</div>
+          <div>&nbsp;&nbsp;<span class="t-muted">limit:</span> $500 monthly ✓</div>
+          <div>&nbsp;&nbsp;<span class="t-muted">category:</span> SaaS allowed ✓</div>
+          <div>&nbsp;&nbsp;<span class="t-muted">vendor:</span> trusted list ✓</div>
+          <div><span class="t-green">✔</span> Rules passed — no escalation</div>
+          <div class="t-muted">&nbsp;</div>
+          <div><span class="t-accent">→</span> POST /v1/payments</div>
+          <div>&nbsp;&nbsp;<span class="t-muted">rail:</span> ACH Same-Day</div>
+          <div>&nbsp;&nbsp;<span class="t-muted">amount:</span> $240.00 USD</div>
+          <div><span class="t-warn">⚡</span> Executing...</div>
+          <div><span class="t-green">✔</span> Settled · txn_8f2a9c1d</div>
+          <div><span class="t-green">✔</span> Receipt logged · webhook fired</div>
+          <div><span class="t-cursor"></span></div>
+        </div>
+      </div>
+
+      <div class="controls-card">
+        <h3>Agent spending rules</h3>
+        <p>Configure what your agent can do without asking you.</p>
+
+        <div class="rule">
+          <div>
+            <div class="rule-label">Auto-approve under limit</div>
+            <div class="rule-desc">Payments below monthly cap need no review</div>
+          </div>
+          <div class="toggle" onclick="this.classList.toggle('off')"></div>
+        </div>
+        <div class="rule">
+          <div>
+            <div class="rule-label">Monthly cap</div>
+            <div class="rule-desc">Hard stop — agent cannot exceed this</div>
+          </div>
+          <input class="limit-input" type="text" value="$ 2,000" />
+        </div>
+        <div class="rule">
+          <div>
+            <div class="rule-label">Trusted vendors only</div>
+            <div class="rule-desc">Block payments to unknown recipients</div>
+          </div>
+          <div class="toggle" onclick="this.classList.toggle('off')"></div>
+        </div>
+        <div class="rule">
+          <div>
+            <div class="rule-label">Escalate above</div>
+            <div class="rule-desc">Route to Slack for human approval</div>
+          </div>
+          <input class="limit-input" type="text" value="$ 500" />
+        </div>
+        <div class="rule">
+          <div>
+            <div class="rule-label">Immutable audit log</div>
+            <div class="rule-desc">Every action recorded, always on</div>
+          </div>
+          <div class="toggle" onclick="this.classList.toggle('off')"></div>
+        </div>
+
+        <button class="btn-primary" style="width:100%;margin-top:20px;padding:13px;">Save rules</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- USE CASES -->
+<section>
+  <div class="section-tag">Use cases</div>
+  <h2>What agents are buying</h2>
+  <p class="section-sub">From micro-purchases to multi-step procurement — any AI workflow that needs to spend money.</p>
+  <div class="use-grid">
+    <div class="use-card">
+      <div class="use-icon">🛒</div>
+      <div>
+        <h3>Procurement automation</h3>
+        <p>AI procurement agents match invoices, verify vendors, and settle payments across thousands of suppliers — without a finance team bottleneck.</p>
+        <span class="use-tag">accounts payable</span>
+      </div>
+    </div>
+    <div class="use-card">
+      <div class="use-icon">🌐</div>
+      <div>
+        <h3>API & compute billing</h3>
+        <p>Agents that spin up cloud resources or consume APIs pay for what they use, in real time, within preset budgets per job or project.</p>
+        <span class="use-tag">infrastructure</span>
+      </div>
+    </div>
+    <div class="use-card">
+      <div class="use-icon">🤝</div>
+      <div>
+        <h3>Agent-to-agent payments</h3>
+        <p>One AI agent hires another — a research agent pays a data agent per query. Machine-to-machine commerce, settled on the spot.</p>
+        <span class="use-tag">multi-agent</span>
+      </div>
+    </div>
+    <div class="use-card">
+      <div class="use-icon">📦</div>
+      <div>
+        <h3>Supply chain reorders</h3>
+        <p>Inventory agents detect low stock and reorder automatically. Payment is authorized the moment the threshold is crossed, not when a human notices.</p>
+        <span class="use-tag">operations</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div style="border-top:1px solid var(--border);">
+  <div class="cta-section">
+    <div class="section-tag" style="text-align:center">Get started</div>
+    <h2>Give your agents a wallet</h2>
+    <p>Five lines of code. No card required for testing. Production-ready in an afternoon.</p>
+    <div class="hero-actions">
+      <button class="btn-primary">Get free API key →</button>
+      <button class="btn-ghost">Read the docs</button>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="logo">Agent<span>Pay</span></div>
+  <div class="footer-links">
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+    <a href="#">Security</a>
+    <a href="#">Status</a>
+  </div>
+  <div>© 2026 AgentPay Inc.</div>
+</footer>
+
+</body>
+</html>
